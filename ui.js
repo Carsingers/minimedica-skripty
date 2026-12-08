@@ -124,16 +124,15 @@
      Google mapa se ukáže hned (21. 10. 2026, dřív OpenStreetMap až po klepnutí), iframe se načte líně až u sekce.
      Hledá se podle adresy: podle názvu Google všechny ordinace posadí na jediný záznam MiniMedica s.r.o. (Kubišova).
      Navigovat ve stejné sekci vede také k adrese, ať mapa a trasa mají jeden zdroj (ukázkové souřadnice v CMS mířily jinam);
-     souřadnice jen jako záloha bez adresy. Bez obojího zůstane #kontakt a mapa se skryje. */
+     souřadnice jen jako záloha bez adresy. Bez obojího zůstane #kontakt a mapa se skryje.
+     Navigovat mimo sekci s mapou (úvod detailu ordinace, Hanka 7. 12. 2026) vede k jediné mapě na stránce. */
   function souradnice(v) { var n = parseFloat(String(v == null ? "" : v).replace(",", ".")); return isFinite(n) ? n : NaN; }
-  document.querySelectorAll("[data-mm-mapa]").forEach(function (m) {
+  var mapy = document.querySelectorAll("[data-mm-mapa]"), trasy = [];
+  mapy.forEach(function (m) {
     var lat = souradnice(m.dataset.lat), lng = souradnice(m.dataset.lng), adresa = String(m.dataset.adresa || "").replace(/\u00a0/g, " ").trim(); /* PSČ má v CMS pevnou mezeru, mapám stačí běžná */
     var bod = !(isNaN(lat) || isNaN(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (!lat && !lng));
     if (!bod && !adresa) { m.classList.add("hide"); return; }
-    (m.closest("section") || document).querySelectorAll('[data-mm="navigovat"]').forEach(function (a) {
-      a.href = "https://www.google.com/maps/dir/?api=1&destination=" + (adresa ? encodeURIComponent(adresa) : lat + "," + lng);
-      a.target = "_blank"; a.rel = "noopener";
-    });
+    trasy.push({ sekce: m.closest("section"), url: "https://www.google.com/maps/dir/?api=1&destination=" + (adresa ? encodeURIComponent(adresa) : lat + "," + lng) });
     var f = m.querySelector("iframe.kontakt_map-frame");
     if (!f) {
       f = document.createElement("iframe");
@@ -145,6 +144,34 @@
     }
     if (!f.getAttribute("src")) f.src = "https://maps.google.com/maps?q=" + encodeURIComponent(adresa || lat + "," + lng) + "&z=16&hl=cs&output=embed";
     m.classList.add("is-active");
+  });
+  document.querySelectorAll('[data-mm="navigovat"]').forEach(function (a) {
+    var sekce = a.closest("section"), cil = null;
+    trasy.forEach(function (t) { if (!t.sekce || t.sekce === sekce) cil = cil || t; });
+    if (!cil && trasy.length === 1 && mapy.length === 1) cil = trasy[0];
+    if (!cil) return;
+    a.href = cil.url; a.target = "_blank"; a.rel = "noopener";
+  });
+
+  /* Telefon v textu pohotovosti jako odkaz (Hanka 7. 12. 2026). Pole pohotovost-text v Nastavení webu zůstává prostý text
+     (upravuje ho i panel /sprava), číslo z něj udělá odkaz až tady; bez JS zůstane textem. Bere devítimístné číslo
+     (i s +420 a mezerami), krátká čísla jako 155 nechá být. */
+  var TEL_V_TEXTU = /(^|[^\d+])((?:\+420[\s\u00a0]?)?\d{3}[\s\u00a0]?\d{3}[\s\u00a0]?\d{3})(?!\d)/;
+  document.querySelectorAll(".pohotovost_text").forEach(function (el) {
+    if (el.querySelector('a[href^="tel:"]')) return;
+    var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), uzly = [], u;
+    while ((u = w.nextNode())) uzly.push(u);
+    uzly.forEach(function (t) {
+      var shoda;
+      while (t && (shoda = TEL_V_TEXTU.exec(t.nodeValue))) {
+        var cislo = t.splitText(shoda.index + shoda[1].length), zbytek = cislo.splitText(shoda[2].length);
+        var cifry = shoda[2].replace(/\D/g, "").replace(/^420(?=\d{9}$)/, "");
+        var a = document.createElement("a");
+        a.href = "tel:+420" + cifry; a.className = "text-style-link text-style-nowrap"; a.textContent = cislo.nodeValue;
+        cislo.parentNode.replaceChild(a, cislo);
+        t = zbytek;
+      }
+    });
   });
 
   /* Prázdný stav filtru */
