@@ -30,7 +30,7 @@
   }
 
   /* Webflow vypisuje datum podle zvoleného formátu. Bereme ISO, „15. 10. 2026“, „15.10.2026“,
-     český „15. října 2026“ (i 1. pád „15. říjen 2026“, i bez tečky) a výchozí anglický „October 15, 2026“. Nečitelné vrátí "". */
+     český „15. října 2026“ (i 1. pád „15. říjen 2026“, i bez tečky), český výchozí Webflow „prosinec 15, 2026“ a anglický „October 15, 2026“. Nečitelné vrátí "". */
   var MES_CISLO = { ledna: 1, leden: 1, unora: 2, unor: 2, brezna: 3, brezen: 3, dubna: 4, duben: 4, kvetna: 5, kveten: 5,
     cervna: 6, cerven: 6, cervence: 7, cervenec: 7, srpna: 8, srpen: 8, zari: 9, rijna: 10, rijen: 10, listopadu: 11, listopad: 11, prosince: 12, prosinec: 12 };
   function datum(s) {
@@ -44,6 +44,11 @@
     var c = s.match(/^(\d{1,2})\.?\s+([^\s\d.,]+)\s+(\d{4})$/);
     var mes = c && MES_CISLO[c[2].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")];
     if (mes) return c[3] + "-" + pad(mes) + "-" + pad(c[1]);
+    /* Výchozí formát Webflow s českým jazykem webu: „prosinec 23, 2026“ (měsíc, den, čárka, rok; od 12/2026 na webu).
+       new Date ho nepřečte, bez toho by zástupy i Platí od/do pásem zůstaly prázdné (zástupy by zmizely, budoucí hodiny platily hned). */
+    var e = s.match(/^([^\s\d.,]+)\.?\s+(\d{1,2})\.?,?\s+(\d{4})$/);
+    var mesE = e && MES_CISLO[e[1].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")];
+    if (mesE) return e[3] + "-" + pad(mesE) + "-" + pad(e[2]);
     /* new Date jen s rokem a anglickým měsícem nebo lomítkem: samotné „5“ by přečetl jako 1. 5. 2001 */
     if (!/\d{4}/.test(s) || !/[a-z\/]/i.test(s)) return "";
     var d = new Date(s);
