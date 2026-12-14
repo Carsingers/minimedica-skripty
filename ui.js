@@ -121,7 +121,9 @@
   }
 
   /* Mapa a Navigovat z data-adresa, data-lat a data-lng na kořeni mapy (Webflow neumí složit URL z polí).
-     Google mapa se ukáže hned (21. 10. 2026, dřív OpenStreetMap až po klepnutí), iframe se načte líně až u sekce.
+     Mapa je statický obrázek z OpenStreetMap v barvách webu (14. 12. 2026, místo iframe Google: od třetí strany se nic
+     nenačítá, souhlas s cookies není potřeba; obrázky generuje web/mapy/generuj.py, ve Webflow pole Mapa u Ordinace).
+     Klepnutí na mapu otevře adresu v Mapách Google v nové kartě. Bez obrázku (prázdné pole) se mapa skryje.
      Hledá se podle adresy: podle názvu Google všechny ordinace posadí na jediný záznam MiniMedica s.r.o. (Kubišova).
      Navigovat ve stejné sekci vede také k adrese, ať mapa a trasa mají jeden zdroj (ukázkové souřadnice v CMS mířily jinam);
      souřadnice jen jako záloha bez adresy. Bez obojího zůstane #kontakt a mapa se skryje.
@@ -132,17 +134,22 @@
     var lat = souradnice(m.dataset.lat), lng = souradnice(m.dataset.lng), adresa = String(m.dataset.adresa || "").replace(/\u00a0/g, " ").trim(); /* PSČ má v CMS pevnou mezeru, mapám stačí běžná */
     var bod = !(isNaN(lat) || isNaN(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (!lat && !lng));
     if (!bod && !adresa) { m.classList.add("hide"); return; }
-    trasy.push({ sekce: m.closest("section"), url: "https://www.google.com/maps/dir/?api=1&destination=" + (adresa ? encodeURIComponent(adresa) : lat + "," + lng) });
-    var f = m.querySelector("iframe.kontakt_map-frame");
-    if (!f) {
-      f = document.createElement("iframe");
-      f.className = "kontakt_map-frame";
-      f.title = adresa ? "Mapa: " + adresa : "Mapa";
-      f.setAttribute("loading", "lazy");
-      f.setAttribute("referrerpolicy", "no-referrer-when-downgrade");
-      m.appendChild(f);
+    var cil = adresa ? encodeURIComponent(adresa) : lat + "," + lng;
+    trasy.push({ sekce: m.closest("section"), url: "https://www.google.com/maps/dir/?api=1&destination=" + cil });
+    /* Webflow u prázdného pole obrázku nechá img s třídou w-dyn-bind-empty nebo bez src */
+    var img = m.querySelector("img.kontakt_map-img");
+    if (!img) {
+      /* Přechod: šablona ještě bez obrázku (ostrý web do přepnutí v Designeru) drží dosavadní iframe Google, ať mapa nezmizí.
+         Smazat, až bude šablona Ordinace všude s polem Mapa (předávka 14. 12. 2026). */
+      var f = m.querySelector("iframe.kontakt_map-frame");
+      if (!f) { f = document.createElement("iframe"); f.className = "kontakt_map-frame"; f.title = adresa ? "Mapa: " + adresa : "Mapa"; f.setAttribute("loading", "lazy"); f.setAttribute("referrerpolicy", "no-referrer-when-downgrade"); m.appendChild(f); }
+      if (!f.getAttribute("src")) f.src = "https://maps.google.com/maps?q=" + cil + "&z=16&hl=cs&output=embed";
+      m.classList.add("is-active");
+      return;
     }
-    if (!f.getAttribute("src")) f.src = "https://maps.google.com/maps?q=" + encodeURIComponent(adresa || lat + "," + lng) + "&z=16&hl=cs&output=embed";
+    if (!img.getAttribute("src") || img.classList.contains("w-dyn-bind-empty")) { m.classList.add("hide"); return; }
+    var odkaz = m.querySelector('[data-mm="mapa-odkaz"]');
+    if (odkaz) { odkaz.href = "https://www.google.com/maps/search/?api=1&query=" + cil; odkaz.target = "_blank"; odkaz.rel = "noopener"; }
     m.classList.add("is-active");
   });
   document.querySelectorAll('[data-mm="navigovat"]').forEach(function (a) {
