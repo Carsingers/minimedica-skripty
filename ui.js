@@ -138,6 +138,12 @@
     trasy.push({ sekce: m.closest("section"), url: "https://www.google.com/maps/dir/?api=1&destination=" + cil });
     /* Webflow u prázdného pole obrázku nechá img s třídou w-dyn-bind-empty nebo bez src */
     var img = m.querySelector("img.kontakt_map-img");
+    /* Statická mapa jen na testu (data-mm-test): na ostré doméně ji odstraní i s odkazem a popiskem a nechá iframe níž.
+       Vydání na ostro = smazat data-mm-test u tří prvků v šabloně Ordinace. */
+    if (img && img.hasAttribute("data-mm-test") && !document.documentElement.classList.contains("mm-test")) {
+      m.querySelectorAll(".kontakt_map-img, .kontakt_map-odkaz, .kontakt_map-zdroj").forEach(function (e) { e.remove(); });
+      img = null;
+    }
     if (!img) {
       /* Přechod: šablona ještě bez obrázku (ostrý web do přepnutí v Designeru) drží dosavadní iframe Google, ať mapa nezmizí.
          Smazat, až bude šablona Ordinace všude s polem Mapa (předávka 14. 12. 2026). */
