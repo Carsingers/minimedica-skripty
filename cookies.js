@@ -32,6 +32,9 @@
   var gaTest = !ostraDomena && /[?&]mm-ga=test\b/.test(location.search);
 
   var lista = document.querySelector("[data-mm-cookies-lista]");
+  /* Ve Webflow žije lišta v komponentě patičky (je na každé stránce), patička je ale sticky s vlastní vrstvou (z-index 0)
+     a fixní lišta by zůstala pod obsahem. Proto ji přesuneme přímo do body. */
+  if (lista && lista.parentNode !== document.body) document.body.appendChild(lista);
 
   function nacti() {
     try {
