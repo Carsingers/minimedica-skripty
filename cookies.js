@@ -21,8 +21,8 @@
   "use strict";
   var VERZE = "2026-12-14";
   var GA_ID = "G-3NE6Y7GC0S";
-  var EVIDENCE = ""; /* URL webové aplikace Apps Scriptu MiniMedica, doplní se po nasazení (Hanka) */
-  var OSTRE = false; /* zapnout až po Vaškově souhlasu s ostrým spuštěním */
+  var EVIDENCE = "https://script.google.com/a/macros/minimedica.cz/s/AKfycbxZM7KRvOygeQALcdZywELjFnzEj-q_naqSv_LDk9NdaRxUrLj_125V-8QA-0u3uwxD4A/exec"; /* webová aplikace Apps Scriptu MiniMedica (Hanka, 15. 12. 2026) */
+  var OSTRE = true; /* ostré spuštění 15. 12. 2026 (Vašek) */
   var KLIC = "mm-souhlas";
   var DEN = 864e5, PLATNOST_ANO = 365 * DEN, PLATNOST_NE = 182 * DEN;
 
